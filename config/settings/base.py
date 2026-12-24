@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'preventive_maintenance.apps.PreventiveMaintenanceConfig',
     'task_manager.apps.TaskManagerConfig',
     'voice_assistant.apps.VoiceAssistantConfig',
+    'ofc_network.apps.OfcNetworkConfig',
 ]
 
 MIDDLEWARE = [

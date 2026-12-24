@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}OFC Network — {{ ioms_product_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>OFC Network</h1>
+    <div>
+        {% if can_manage %}
+        <a href="{% url 'ofc_enclosure_create' %}" class="btn btn-primary">Add Enclosure</a>
+        {% endif %}
+        <a href="{% url 'ofc_enclosure_list' %}" class="btn btn-secondary">All Enclosures</a>
+        <a href="{% url 'ofc_enclosure_list' %}?view=mine" class="btn btn-secondary">My Captures</a>
+    </div>
+</div>
+<p style="color:#555;margin-bottom:16px;">
+    Progressive field capture. Save incomplete enclosure data and update OFC / connectivity later.
+</p>
+
+<div class="ioms-kpi-grid">
+    <a class="ioms-kpi ioms-kpi-link" href="{% url 'ofc_enclosure_list' %}">
+        <div class="value">{{ stats.enclosure_count }}</div>
+        <div class="label">Enclosures</div>
+    </a>
+    <a class="ioms-kpi ioms-kpi-link ioms-kpi-warn" href="{% url 'ofc_enclosure_list' %}?view=partial">
+        <div class="value">{{ stats.partial }}</div>
+        <div class="label">Partial</div>
+    </a>
+    <a class="ioms-kpi ioms-kpi-link" href="{% url 'ofc_enclosure_list' %}?status=ACTIVE">
+        <div class="value">{{ stats.active }}</div>
+        <div class="label">Active</div>
+    </a>
+    <a class="ioms-kpi ioms-kpi-link" href="{% url 'ofc_enclosure_list' %}?view=ofc_pending">
+        <div class="value">{{ stats.ofc_pending }}</div>
+        <div class="label">OFC Pending</div>
+    </a>
+    <a class="ioms-kpi ioms-kpi-link" href="{% url 'ofc_enclosure_list' %}?view=connectivity_pending">
+        <div class="value">{{ stats.connectivity_pending }}</div>
+        <div class="label">Connectivity Pending</div>
+    </a>
+    <a class="ioms-kpi ioms-kpi-link" href="{% url 'ofc_pole_list' %}">
+        <div class="value">{{ stats.pole_count }}</div>
+        <div class="label">Poles</div>
+    </a>
+    <a class="ioms-kpi ioms-kpi-link" href="{% url 'ofc_cable_list' %}">
+        <div class="value">{{ stats.cable_count }}</div>
+        <div class="label">Cables</div>
+    </a>
+</div>
+
+<div class="card">
+    <h3 style="margin-top:0;">Recent enclosures</h3>
+    <table>
+        <tr>
+            <th>Enclosure</th>
+            <th>Code</th>
+            <th>Pole</th>
+            <th>Area / Road</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+        {% for e in stats.recent_enclosures %}
+        <tr>
+            <td><a href="{% url 'ofc_enclosure_detail' e.pk %}">{{ e.enclosure_number }}</a></td>
+            <td>{{ e.enclosure_code|default:"—" }}</td>
+            <td>{{ e.pole.pole_number|default:"—" }}</td>
+            <td>{{ e.area|default:"" }} {% if e.road %}/ {{ e.road }}{% endif %}</td>
+            <td>{{ e.get_status_display }}</td>
+            <td>{% if can_manage %}<a href="{% url 'ofc_enclosure_edit' e.pk %}">Edit</a>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No enclosures yet. Tap Add Enclosure to start.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+{% endblock %}

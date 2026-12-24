@@ -70,6 +70,7 @@ PERMISSION_LABELS = {
     'erms_financial_approve': 'Approve Financial Employee Requests',
     'preventive_maintenance': 'Preventive Maintenance',
     'preventive_maintenance_approve': 'Approve Preventive Maintenance',
+    'ofc_network': 'OFC Network',
 }
 
 MENU_SEED = [
@@ -77,6 +78,7 @@ MENU_SEED = [
     ('Orders', 'order_list', 'bi-clipboard-check', 'orders', 20),
     ('Scheduling', 'schedule_list', 'bi-calendar-event', 'scheduling', 25),
     ('Preventive Maintenance', 'pm_dashboard', 'bi-tools', 'preventive_maintenance', 26),
+    ('OFC Network', 'ofc_dashboard', 'bi-hdd-network', 'ofc_network', 27),
     ('BOQ', 'boq_list', 'bi-list-check', 'boq', 30),
     ('WCR', 'wcr_list', 'bi-file-earmark-text', 'wcr', 35),
     ('Clients', 'client_list', 'bi-people', 'clients', 40),

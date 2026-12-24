@@ -23,6 +23,7 @@ from .permissions import (
     MODULE_CASE_INTELLIGENCE,
     MODULE_ERMS,
     MODULE_PREVENTIVE_MAINTENANCE,
+    MODULE_OFC_NETWORK,
     MODULE_ERMS_APPROVE,
     has_full_access,
     attendance_nav_url,
@@ -82,6 +83,8 @@ def _active_nav(request):
         return 'preventive_maintenance'
     if path.startswith('/tasks'):
         return 'task_manager'
+    if path.startswith('/ofc-network'):
+        return 'ofc_network'
     if path.startswith('/case-intelligence/reports'):
         return 'reports'
     if path.startswith('/case-intelligence'):
@@ -112,6 +115,13 @@ def _show_pm_nav(user, nav_keys):
         return True
     from preventive_maintenance.permissions import can_view_pm
     return can_view_pm(user)
+
+
+def _show_ofc_nav(user, nav_keys):
+    if 'ofc_network' in nav_keys:
+        return True
+    from ofc_network.permissions import can_view_ofc
+    return can_view_ofc(user) or can_access(user, MODULE_OFC_NETWORK)
 
 
 def oms_navigation(request):
@@ -198,4 +208,5 @@ def oms_navigation(request):
         **widget_flags,
         # Keep after widget_flags so a dashboard flag cannot hide the sidebar item.
         'show_nav_preventive_maintenance': _show_pm_nav(user, nav_keys),
+        'show_nav_ofc_network': _show_ofc_nav(user, nav_keys),
     }

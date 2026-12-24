@@ -1,0 +1,8 @@
+{% if show_nav_ofc_network or is_field_staff or show_nav_orders %}
+<a href="{% url 'ofc_dashboard' %}"
+   class="{% if nav_active == 'ofc_network' %}active{% endif %}"
+   data-nav="ofc-network">
+    <i class="bi bi-hdd-network" aria-hidden="true"></i>
+    OFC Network
+</a>
+{% endif %}

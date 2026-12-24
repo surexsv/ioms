@@ -35,6 +35,7 @@ urlpatterns = [
     path('project-expenses/', include('project_expenses.urls')),
     path('preventive-maintenance/', include('preventive_maintenance.urls')),
     path('tasks/', include('task_manager.urls')),
+    path('ofc-network/', include('ofc_network.urls')),
 ]
 
 if settings.DEBUG:

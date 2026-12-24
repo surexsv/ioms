@@ -138,6 +138,19 @@ def enterprise_module_grants_access(user, module_key):
             if has_enterprise_permission(user, related):
                 return True
 
+    if module_key == 'ofc_network':
+        if has_enterprise_permission(user, 'ofc_network'):
+            return True
+        if has_enterprise_permission(user, 'orders'):
+            return True
+        if has_enterprise_permission(user, 'scheduling'):
+            return True
+        if has_enterprise_permission(user, 'wcr'):
+            return True
+        from accounts.roles import is_field_staff
+        if is_field_staff(getattr(user, 'role', None)):
+            return True
+
     if codename:
         return False
 
@@ -292,6 +305,7 @@ ENTERPRISE_NAV_TO_MODULE = {
     'project_expenses': 'project_expenses',
     'preventive_maintenance': 'preventive_maintenance',
     'task_manager': 'task_manager',
+    'ofc_network': 'ofc_network',
     'boq': 'boq',
     'wcr': 'wcr',
     'clients': 'clients',
@@ -323,6 +337,7 @@ NAV_MENU_CATALOG = [
     ('Operations', 'reports', 'Scoreboard', 'productivity_dashboard', 'bi-graph-up-arrow', 'productivity', ''),
     ('Operations', 'orders', 'Orders', 'order_list', 'bi-clipboard-check', 'orders', ''),
     ('Operations', 'preventive_maintenance', 'Preventive Maintenance', 'pm_dashboard', 'bi-tools', 'preventive_maintenance', ''),
+    ('Operations', 'ofc_network', 'OFC Network', 'ofc_dashboard', 'bi-hdd-network', 'ofc_network', ''),
     ('Operations', 'scheduling', 'Scheduling', 'schedule_list', 'bi-calendar-event', 'schedules', ''),
     ('Operations', 'task_manager', 'Task Manager', 'task_dashboard', 'bi-list-task', 'task_manager', ''),
     ('Operations', 'special_projects', 'Special Projects', 'special_project_list', 'bi-kanban', 'special_projects', ''),
@@ -400,6 +415,9 @@ def _nav_item_visible(user, permission, nav_key):
     if nav_key == 'preventive_maintenance':
         from preventive_maintenance.permissions import can_view_pm
         return can_view_pm(user) or _can_access_nav_permission(user, permission)
+    if nav_key == 'ofc_network':
+        from ofc_network.permissions import can_view_ofc
+        return can_view_ofc(user) or _can_access_nav_permission(user, permission)
     if nav_key == 'gps':
         from productivity.permissions import can_view_gps_dashboard
         return can_view_gps_dashboard(user)
