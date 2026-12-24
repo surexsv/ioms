@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — {{ ioms_product_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.ofc-form-card { max-width:720px; }
+.ofc-form-card .form-group label { font-size:1rem; font-weight:600; margin-bottom:6px; display:block; }
+.ofc-form-card input, .ofc-form-card select, .ofc-form-card textarea,
+.ofc-form-card .ofc-input { min-height:44px; font-size:1rem; width:100%; }
+.ofc-form-card textarea.ofc-input { min-height:72px; }
+.ofc-code-box {
+    background:#e8f1fb; border:1px solid #bcd0ea; border-radius:8px;
+    padding:12px 14px; font-weight:700; letter-spacing:0.02em; word-break:break-all;
+}
+.ofc-actions { display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+.ofc-actions .btn { min-height:48px; font-size:1.05rem; width:100%; }
+@media (min-width:720px) {
+    .ofc-actions { flex-direction:row; flex-wrap:wrap; }
+    .ofc-actions .btn { width:auto; min-width:160px; }
+}
+.ofc-hint { color:#6c757d; font-size:0.9rem; margin:4px 0 0; }
+.gps-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:720px) { .gps-row { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>{{ title }}</h1>
+    <a href="{% if enclosure %}{% url 'ofc_enclosure_detail' enclosure.pk %}{% else %}{% url 'ofc_dashboard' %}{% endif %}" class="btn btn-secondary">Back</a>
+</div>
+<p style="color:#555;margin-bottom:16px;">
+    Capture location first. OFC cables and core connectivity can be added later. Save progress anytime.
+</p>
+<div class="card ofc-form-card">
+    <form method="post" data-gps-capture id="ofcEnclosureForm">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="{{ form.enclosure_number.id_for_label }}">{{ form.enclosure_number.label }}</label>
+            {{ form.enclosure_number }}
+            {% if form.enclosure_number.errors %}<div style="color:#dc3545;">{{ form.enclosure_number.errors }}</div>{% endif %}
+            <p class="ofc-hint">{{ form.enclosure_number.help_text }}</p>
+        </div>
+        <div class="form-group">
+            <label for="{{ form.pole.id_for_label }}">{{ form.pole.label }} *</label>
+            {{ form.pole }}
+            {% if form.pole.errors %}<div style="color:#dc3545;">{{ form.pole.errors }}</div>{% endif %}
+            <p class="ofc-hint"><a href="{% url 'ofc_pole_create' %}?next={% url 'ofc_enclosure_create' %}">Add new pole</a> if missing</p>
+        </div>
+        <div class="form-group">
+            <label for="{{ form.area.id_for_label }}">{{ form.area.label }}</label>
+            {{ form.area }}
+            {% if form.area.errors %}<div style="color:#dc3545;">{{ form.area.errors }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+            <label for="{{ form.road.id_for_label }}">{{ form.road.label }}</label>
+            {{ form.road }}
+            {% if form.road.errors %}<div style="color:#dc3545;">{{ form.road.errors }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+            <label>Enclosure Code (auto)</label>
+            <div class="ofc-code-box" id="ofcCodePreview">{{ form.enclosure_code_preview }}</div>
+            <p class="ofc-hint">INFOCL + first 3 of Area + first 3 of Road + last 5 digits of enclosure number</p>
+        </div>
+        <div class="form-group">
+            <label for="{{ form.enclosure_type.id_for_label }}">{{ form.enclosure_type.label }}</label>
+            {{ form.enclosure_type }}
+        </div>
+        <div class="form-group">
+            <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+            {{ form.status }}
+        </div>
+        <h3 style="margin-bottom:8px;">GPS Location</h3>
+        <p id="gpsStatus" class="attendance-status">Tap Use GPS or enter manually.</p>
+        <div class="gps-row">
+            <div class="form-group">
+                <label for="{{ form.latitude.id_for_label }}">{{ form.latitude.label }}</label>
+                {{ form.latitude }}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.longitude.id_for_label }}">{{ form.longitude.label }}</label>
+                {{ form.longitude }}
+            </div>
+        </div>
+        <button type="button" class="btn btn-secondary" id="ofcUseGpsBtn" style="min-height:44px;margin-bottom:12px;">Use GPS</button>
+        <div class="form-group">
+            <label for="{{ form.landmark.id_for_label }}">{{ form.landmark.label }}</label>
+            {{ form.landmark }}
+        </div>
+        <div class="form-group">
+            <label for="{{ form.remarks.id_for_label }}">{{ form.remarks.label }}</label>
+            {{ form.remarks }}
+        </div>
+        <div class="ofc-actions">
+            <button type="submit" class="btn btn-primary">Save Progress</button>
+            {% if enclosure %}
+            <a href="{% url 'ofc_enclosure_detail' enclosure.pk %}" class="btn btn-secondary">Open details</a>
+            {% endif %}
+        </div>
+        <p class="ofc-hint" style="margin-top:12px;">OFC and connectivity can be added on the detail page after save.</p>
+    </form>
+</div>
+<script>
+(function(){
+  var form = document.getElementById('ofcEnclosureForm');
+  if (!form) return;
+  var num = form.querySelector('[name="enclosure_number"]');
+  var area = form.querySelector('[name="area"]');
+  var road = form.querySelector('[name="road"]');
+  var preview = document.getElementById('ofcCodePreview');
+  function letters(v){
+    return ((v||'').toUpperCase().replace(/[^A-Z]/g,'') + 'XXX').slice(0,3);
+  }
+  function digits(v){
+    var d = (v||'').replace(/\D/g,'');
+    if (!d) return '00000';
+    return ('00000' + d).slice(-5);
+  }
+  function refresh(){
+    var n = (num && num.value) ? num.value : 'INFOCL00000';
+    preview.textContent = 'INFOCL' + letters(area && area.value) + letters(road && road.value) + digits(n);
+  }
+  [num, area, road].forEach(function(el){ if (el) el.addEventListener('input', refresh); });
+  refresh();
+  var btn = document.getElementById('ofcUseGpsBtn');
+  var lat = form.querySelector('[name="latitude"]');
+  var lng = form.querySelector('[name="longitude"]');
+  var status = document.getElementById('gpsStatus');
+  if (btn && navigator.geolocation) {
+    btn.addEventListener('click', function(){
+      status.textContent = 'Acquiring GPS…';
+      navigator.geolocation.getCurrentPosition(function(pos){
+        if (lat) lat.value = pos.coords.latitude.toFixed(7);
+        if (lng) lng.value = pos.coords.longitude.toFixed(7);
+        status.textContent = 'GPS captured.';
+      }, function(){ status.textContent = 'GPS unavailable. Enter manually.'; }, {enableHighAccuracy:true, timeout:15000});
+    });
+  }
+})();
+</script>
+{% endblock %}

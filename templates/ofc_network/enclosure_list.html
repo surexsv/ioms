@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Enclosures — {{ ioms_product_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.ofc-list-filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px; }
+.ofc-list-filters input, .ofc-list-filters select { min-height:44px; font-size:1rem; }
+.ofc-list-filters .btn { min-height:44px; }
+@media (max-width:720px) {
+  .ofc-list-filters input[type=search] { width:100%; min-width:100%; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Enclosures</h1>
+    <div>
+        <a href="{% url 'ofc_dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        {% if can_manage %}
+        <a href="{% url 'ofc_enclosure_create' %}" class="btn btn-primary">Add Enclosure</a>
+        {% endif %}
+    </div>
+</div>
+<form method="get" class="ofc-list-filters">
+    <input type="search" name="q" value="{{ q }}" placeholder="INFOCL / code / area / road / pole">
+    {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+    <select name="status">
+        <option value="">All status</option>
+        {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+<table>
+    <tr>
+        <th>Enclosure</th>
+        <th>Code</th>
+        <th>Pole</th>
+        <th>Area / Road</th>
+        <th>Status</th>
+        <th></th>
+    </tr>
+    {% for e in enclosures %}
+    <tr>
+        <td><a href="{% url 'ofc_enclosure_detail' e.pk %}">{{ e.enclosure_number }}</a></td>
+        <td>{{ e.enclosure_code|default:"—" }}</td>
+        <td>{{ e.pole.pole_number|default:"—" }}</td>
+        <td>{{ e.area|default:"" }}{% if e.road %} / {{ e.road }}{% endif %}</td>
+        <td>{{ e.get_status_display }}</td>
+        <td>
+            <a href="{% url 'ofc_enclosure_detail' e.pk %}">Open</a>
+            {% if can_manage %} · <a href="{% url 'ofc_enclosure_edit' e.pk %}">Edit</a>{% endif %}
+        </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">No enclosures found.</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}

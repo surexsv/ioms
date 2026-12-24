@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}{{ enclosure.enclosure_number }} — {{ ioms_product_name }}{% endblock %}
+{% block extra_css %}
+<style>
+.ofc-detail .btn { min-height:44px; }
+.ofc-section { margin-bottom:18px; }
+.ofc-code-box {
+    background:#e8f1fb; border:1px solid #bcd0ea; border-radius:8px;
+    padding:10px 12px; font-weight:700; display:inline-block;
+}
+@media (max-width:720px) {
+  .page-header { flex-direction:column; align-items:stretch; gap:8px; }
+  .page-header > div { display:flex; flex-direction:column; gap:8px; }
+  .page-header .btn { width:100%; }
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>{{ enclosure.enclosure_number }}</h1>
+    <div>
+        <a href="{% url 'ofc_enclosure_list' %}" class="btn btn-secondary">All Enclosures</a>
+        {% if can_manage %}
+        <a href="{% url 'ofc_enclosure_edit' enclosure.pk %}" class="btn btn-primary">Edit location</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card ofc-section">
+    <div class="detail-grid">
+        <div class="detail-item"><label>Enclosure Code</label><p><span class="ofc-code-box">{{ enclosure.enclosure_code|default:"—" }}</span></p></div>
+        <div class="detail-item"><label>Pole</label><p>{{ enclosure.pole.pole_number|default:"—" }}</p></div>
+        <div class="detail-item"><label>Area</label><p>{{ enclosure.area|default:"—" }}</p></div>
+        <div class="detail-item"><label>Road</label><p>{{ enclosure.road|default:"—" }}</p></div>
+        <div class="detail-item"><label>Status</label><p>{{ enclosure.get_status_display }}</p></div>
+        <div class="detail-item"><label>Completeness</label><p>{{ enclosure.get_completeness_display }}</p></div>
+        <div class="detail-item"><label>GPS</label><p>{% if enclosure.latitude and enclosure.longitude %}{{ enclosure.latitude }}, {{ enclosure.longitude }}{% else %}—{% endif %}</p></div>
+        <div class="detail-item" style="grid-column:1/-1;"><label>Landmark / Remarks</label><p>{{ enclosure.landmark|default:enclosure.remarks|default:"—" }}</p></div>
+    </div>
+</div>
+
+<div class="detail-grid" style="margin-bottom:16px;">
+    <div class="card detail-item"><label>Cables</label><p><strong>{{ fiber.summary.cable_count }}</strong></p></div>
+    <div class="card detail-item"><label>Cores</label><p><strong>{{ fiber.summary.core_count }}</strong></p></div>
+    <div class="card detail-item"><label>Connected</label><p><strong>{{ fiber.summary.connected }}</strong></p></div>
+    <div class="card detail-item"><label>Free</label><p><strong>{{ fiber.summary.free }}</strong></p></div>
+</div>
+
+<div class="card ofc-section">
+    <h3 style="margin-top:0;">OFC cables in this enclosure</h3>
+    <p style="color:#666;">Can be linked later. Fiber counts: 4F / 6F / 12F / 24F / 48F / 96F.</p>
+    <table>
+        <tr><th>Cable</th><th>Fibers</th><th>Notes</th><th></th></tr>
+        {% for p in fiber.presences %}
+        <tr>
+            <td>{{ p.cable.cable_number }}</td>
+            <td>{{ p.cable.fiber_count }}F</td>
+            <td>{{ p.notes|default:"—" }}</td>
+            <td>
+                {% if can_manage %}
+                <form method="post" style="display:inline;" onsubmit="return confirm('Unlink this cable?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="unlink_cable">
+                    <input type="hidden" name="presence_id" value="{{ p.pk }}">
+                    <button type="submit" class="btn btn-secondary" style="padding:4px 10px;">Unlink</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">No cables linked yet.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% if can_manage %}
+<div class="card ofc-section" style="max-width:640px;">
+    <h3 style="margin-top:0;">Link existing cable</h3>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="link_cable">
+        {% for field in link_form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div style="color:#dc3545;">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Link Cable</button>
+    </form>
+</div>
+<div class="card ofc-section" style="max-width:640px;">
+    <h3 style="margin-top:0;">Quick add cable + link</h3>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="quick_cable">
+        {% for field in cable_form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div style="color:#dc3545;">{{ field.errors }}</div>{% endif %}
+            {% if field.help_text %}<small style="color:#666;">{{ field.help_text }}</small>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Create &amp; Link</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="card ofc-section">
+    <h3 style="margin-top:0;">Fiber map / connectivity</h3>
+    <table>
+        <tr>
+            <th>Cable</th><th>Core</th><th>Colour</th><th>Status</th>
+            <th>Type</th><th>Connected to</th><th></th>
+        </tr>
+        {% for row in fiber.rows %}
+        <tr>
+            <td>{{ row.cable.cable_number }}</td>
+            <td>{{ row.core.core_number }}</td>
+            <td>{{ row.core.colour_name }}</td>
+            <td>{% if row.state == 'FREE' %}<strong style="color:#0a7;">Free</strong>{% else %}{{ row.state }}{% endif %}</td>
+            <td>{% if row.splice %}{{ row.splice.get_connectivity_type_display }}{% else %}—{% endif %}</td>
+            <td>{% if row.other_core %}{{ row.other_core.path_label }}{% else %}—{% endif %}</td>
+            <td>
+                {% if can_manage and row.splice %}
+                <form method="post" style="display:inline;" onsubmit="return confirm('Remove connection?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_splice">
+                    <input type="hidden" name="splice_id" value="{{ row.splice.pk }}">
+                    <button type="submit" class="btn btn-secondary" style="padding:4px 10px;">Remove</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">Link cables first to see cores.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% if can_manage %}
+<div class="card ofc-section" style="max-width:640px;">
+    <h3 style="margin-top:0;">Add connectivity</h3>
+    <p style="color:#666;">Types: Core / Main link / Customer connectivity. Can be added later.</p>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_splice">
+        {% for field in splice_form %}
+        <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div style="color:#dc3545;">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Save connection</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

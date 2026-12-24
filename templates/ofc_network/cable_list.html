@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Cables — {{ ioms_product_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>OFC Cables</h1>
+    <div>
+        <a href="{% url 'ofc_dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        {% if can_manage %}<a href="{% url 'ofc_cable_create' %}" class="btn btn-primary">Add Cable</a>{% endif %}
+    </div>
+</div>
+<form method="get" style="margin-bottom:16px;">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search OFC" style="min-height:44px;">
+    <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+<table>
+    <tr><th>Cable</th><th>Fibers</th><th>Label</th><th>Status</th></tr>
+    {% for c in cables %}
+    <tr><td>{{ c.cable_number }}</td><td>{{ c.fiber_count }}F</td><td>{{ c.label|default:"—" }}</td><td>{{ c.get_status_display }}</td></tr>
+    {% empty %}
+    <tr><td colspan="4">No cables yet.</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}
