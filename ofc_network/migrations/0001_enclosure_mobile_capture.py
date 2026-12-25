@@ -45,14 +45,22 @@ def unseed_ofc_permission(apps, schema_editor):
     pass
 
 
+def _table_names(connection):
+    return set(connection.introspection.table_names())
+
+
+def _column_names(connection, table_name):
+    with connection.cursor() as cursor:
+        return {
+            col.name
+            for col in connection.introspection.get_table_description(cursor, table_name)
+        }
+
+
 def add_capture_columns(apps, schema_editor):
     connection = schema_editor.connection
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name=%s",
-            ['ofc_network_ofcenclosure'],
-        )
-        has_enc = bool(cursor.fetchone())
+    tables = _table_names(connection)
+    has_enc = 'ofc_network_ofcenclosure' in tables
 
     if not has_enc:
         from ofc_network import models as ofc_models
@@ -71,40 +79,39 @@ def add_capture_columns(apps, schema_editor):
             schema_editor.create_model(model)
         return
 
+    existing = _column_names(connection, 'ofc_network_ofcenclosure')
+    alters = []
+    if 'enclosure_code' not in existing:
+        alters.append(
+            "ALTER TABLE ofc_network_ofcenclosure "
+            "ADD COLUMN enclosure_code varchar(40) NOT NULL DEFAULT ''"
+        )
+    if 'area' not in existing:
+        alters.append(
+            "ALTER TABLE ofc_network_ofcenclosure "
+            "ADD COLUMN area varchar(120) NOT NULL DEFAULT ''"
+        )
+    if 'road' not in existing:
+        alters.append(
+            "ALTER TABLE ofc_network_ofcenclosure "
+            "ADD COLUMN road varchar(120) NOT NULL DEFAULT ''"
+        )
+    if 'landmark' not in existing:
+        alters.append(
+            "ALTER TABLE ofc_network_ofcenclosure "
+            "ADD COLUMN landmark varchar(255) NOT NULL DEFAULT ''"
+        )
     with connection.cursor() as cursor:
-        cursor.execute('PRAGMA table_info(ofc_network_ofcenclosure)')
-        existing = {row[1] for row in cursor.fetchall()}
-        alters = []
-        if 'enclosure_code' not in existing:
-            alters.append(
-                "ALTER TABLE ofc_network_ofcenclosure "
-                "ADD COLUMN enclosure_code varchar(40) NOT NULL DEFAULT ''"
-            )
-        if 'area' not in existing:
-            alters.append(
-                "ALTER TABLE ofc_network_ofcenclosure "
-                "ADD COLUMN area varchar(120) NOT NULL DEFAULT ''"
-            )
-        if 'road' not in existing:
-            alters.append(
-                "ALTER TABLE ofc_network_ofcenclosure "
-                "ADD COLUMN road varchar(120) NOT NULL DEFAULT ''"
-            )
-        if 'landmark' not in existing:
-            alters.append(
-                "ALTER TABLE ofc_network_ofcenclosure "
-                "ADD COLUMN landmark varchar(255) NOT NULL DEFAULT ''"
-            )
         for sql in alters:
             cursor.execute(sql)
 
-        cursor.execute('PRAGMA table_info(ofc_network_ofcfibersplice)')
-        splice_cols = {row[1] for row in cursor.fetchall()}
-        if 'connectivity_type' not in splice_cols:
-            cursor.execute(
-                "ALTER TABLE ofc_network_ofcfibersplice "
-                "ADD COLUMN connectivity_type varchar(20) NOT NULL DEFAULT 'CORE'"
-            )
+        if 'ofc_network_ofcfibersplice' in tables:
+            splice_cols = _column_names(connection, 'ofc_network_ofcfibersplice')
+            if 'connectivity_type' not in splice_cols:
+                cursor.execute(
+                    "ALTER TABLE ofc_network_ofcfibersplice "
+                    "ADD COLUMN connectivity_type varchar(20) NOT NULL DEFAULT 'CORE'"
+                )
 
 
 def noop_reverse(apps, schema_editor):
